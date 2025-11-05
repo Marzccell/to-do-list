@@ -1,69 +1,90 @@
-// ===== Ambil elemen =====
-const input = document.getElementById("todo-input");
+const taskInput = document.getElementById("task-input");
 const addBtn = document.getElementById("add-btn");
-const list = document.getElementById("todo-list");
-const clearBtn = document.getElementById("clear-btn");
+const taskList = document.getElementById("task-list");
+const filters = document.querySelectorAll(".filter");
 
-// ===== Muat data dari localStorage =====
-let todos = JSON.parse(localStorage.getItem("todos")) || [];
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
 
-// ===== Render list =====
-function renderTodos() {
-  list.innerHTML = "";
-  todos.forEach((todo, index) => {
-    const li = document.createElement("li");
-    li.className = todo.completed ? "completed" : "";
-
-    const span = document.createElement("span");
-    span.textContent = todo.text;
-    span.addEventListener("click", () => toggleComplete(index));
-
-    const delBtn = document.createElement("button");
-    delBtn.textContent = "Hapus";
-    delBtn.className = "delete-btn";
-    delBtn.addEventListener("click", () => deleteTodo(index));
-
-    li.appendChild(span);
-    li.appendChild(delBtn);
-    list.appendChild(li);
+function renderTasks() {
+  taskList.innerHTML = "";
+  let filteredTasks = tasks.filter((task) => {
+    if (currentFilter === "pending") return !task.completed;
+    if (currentFilter === "completed") return task.completed;
+    return true;
   });
 
-  localStorage.setItem("todos", JSON.stringify(todos));
+  filteredTasks.forEach((task, index) => {
+    const li = document.createElement("li");
+    li.className = `task ${task.completed ? "completed" : ""}`;
+    li.innerHTML = `
+      <span class="task-name" contenteditable="false">${task.name}</span>
+      <div class="buttons">
+        <button class="edit">✏️</button>
+        <button class="delete">🗑️</button>
+      </div>
+    `;
+
+    li.querySelector(".task-name").addEventListener("click", () =>
+      toggleComplete(index)
+    );
+    li.querySelector(".delete").addEventListener("click", () =>
+      deleteTask(index)
+    );
+    li.querySelector(".edit").addEventListener("click", () =>
+      editTask(index, li)
+    );
+    taskList.appendChild(li);
+  });
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
-// ===== Tambah todo =====
-function addTodo() {
-  const text = input.value.trim();
-  if (text === "") return;
-  todos.push({ text, completed: false });
-  input.value = "";
-  renderTodos();
+function addTask() {
+  const taskName = taskInput.value.trim();
+  if (taskName === "") return;
+  tasks.push({ name: taskName, completed: false });
+  taskInput.value = "";
+  renderTasks();
 }
 
-// ===== Hapus satu todo =====
-function deleteTodo(index) {
-  todos.splice(index, 1);
-  renderTodos();
-}
-
-// ===== Toggle selesai / belum =====
 function toggleComplete(index) {
-  todos[index].completed = !todos[index].completed;
-  renderTodos();
+  tasks[index].completed = !tasks[index].completed;
+  renderTasks();
 }
 
-// ===== Hapus semua =====
-function clearAll() {
-  todos = [];
-  renderTodos();
+function deleteTask(index) {
+  tasks.splice(index, 1);
+  renderTasks();
 }
 
-// ===== Event listener =====
-addBtn.addEventListener("click", addTodo);
-input.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") addTodo();
+function editTask(index, li) {
+  const nameEl = li.querySelector(".task-name");
+  const editBtn = li.querySelector(".edit");
+  if (nameEl.isContentEditable) {
+    nameEl.contentEditable = false;
+    editBtn.textContent = "✏️";
+    tasks[index].name = nameEl.textContent.trim();
+    renderTasks();
+  } else {
+    nameEl.contentEditable = true;
+    nameEl.focus();
+    editBtn.textContent = "💾";
+  }
+}
+
+addBtn.addEventListener("click", addTask);
+taskInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") addTask();
 });
-clearBtn.addEventListener("click", clearAll);
 
-// ===== Inisialisasi awal =====
-renderTodos();
+filters.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filters.forEach((f) => f.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    renderTasks();
+  });
+});
+
+renderTasks();
